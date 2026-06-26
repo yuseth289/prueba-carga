@@ -1,0 +1,34 @@
+version: "3.8"
+
+services:
+  api:
+    build: ./api
+    container_name: neogaming-lite-api
+    ports:
+      - "3000:3000"
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:3000/api/health"]
+      interval: 3s
+      timeout: 2s
+      retries: 10
+
+  jmeter:
+    image: justb4/jmeter:5.5
+    container_name: jmeter-runner
+    depends_on:
+      api:
+        condition: service_healthy
+    volumes:
+      - ./test-plan:/test-plan
+      - ./results:/results
+    entrypoint: ["jmeter"]
+    command:
+      - "-n"
+      - "-t"
+      - "/test-plan/challenge.jmx"
+      - "-l"
+      - "/results/resultado.jtl"
+      - "-e"
+      - "-o"
+      - "/results/reporte-html"
+      - "-Jjmeter.save.saveservice.output_format=csv"
